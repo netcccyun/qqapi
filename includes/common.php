@@ -48,14 +48,15 @@ $scriptpath=str_replace('\\','/',$_SERVER['SCRIPT_NAME']);
 $sitepath = substr($scriptpath, 0, strrpos($scriptpath, '/'));
 $siteurl = (is_https() ? 'https://' : 'http://').$_SERVER['HTTP_HOST'].$sitepath.'/';
 
-$clientip=real_ip($conf['ip_type']?$conf['ip_type']:0);
-if(isset($_COOKIE["admin_token"]))
+$clientip=real_ip(!empty($conf['ip_type'])?intval($conf['ip_type']):0);
+$islogin=0;
+if(isset($_COOKIE["admin_token"]) && is_string($_COOKIE["admin_token"]))
 {
-	$token=authcode(daddslashes($_COOKIE['admin_token']), 'DECODE', SYS_KEY);
-	if($token){
-		list($user, $sid) = explode("\t", $token);
+	$token=authcode($_COOKIE['admin_token'], 'DECODE', SYS_KEY);
+	if($token && strpos($token, "\t") !== false){
+		list($user, $sid) = explode("\t", $token, 2);
 		$session=md5($conf['admin_user'].$conf['admin_pwd'].$password_hash);
-		if($session===$sid) {
+		if(hash_equals($session, $sid)) {
 			$islogin=1;
 		}
 	}
@@ -74,7 +75,7 @@ if (!file_exists(ROOT.'install/install.lock') && file_exists(ROOT.'install/index
 	sysmsg('<h2>检测到无 install.lock 文件</h2><ul><li><font size="4">如果您尚未安装本程序，请<a href="/install/">前往安装</a></font></li><li><font size="4">如果您已经安装本程序，请手动放置一个空的 install.lock 文件到 /install 文件夹下，<b>为了您站点安全，在您完成它之前我们不会工作。</b></font></li></ul><br/><h4>为什么必须建立 install.lock 文件？</h4>它是安装保护文件，如果检测不到它，就会认为站点还没安装，此时任何人都可以安装/重装你的网站。<br/><br/>');exit;
 }
 
-if(DB_VERSION != $conf['version']){
+if(DB_VERSION != ($conf['version'] ?? '')){
 	db_update();
 	saveSetting('version', DB_VERSION);
 }

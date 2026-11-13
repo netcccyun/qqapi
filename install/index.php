@@ -5,7 +5,8 @@ date_default_timezone_set("PRC");
 $databaseFile = '../config.php';//数据库配置文件
 
 @header('Content-Type: text/html; charset=UTF-8');
-$step=isset($_GET['step'])?$_GET['step']:1;
+$step=isset($_GET['step'])?intval($_GET['step']):1;
+$jump=isset($_GET['jump'])?intval($_GET['jump']):0;
 if(file_exists('install.lock')){
     exit('你已经成功安装，如需重新安装，请手动删除install目录下install.lock文件！');
 }
@@ -22,7 +23,7 @@ function random($length, $numeric = 0) {
 }
 
 if($step==3){
-    if($_GET['jump']==1){
+    if($jump==1){
         include '../config.php';
         if(!$dbconfig['user']||!$dbconfig['pwd']||!$dbconfig['dbname']) {
             $errorMsg='请先填写好数据库并保存后再安装！';
@@ -45,15 +46,16 @@ if($step==3){
             'dbname' => $database,
             'dbqz' => $dbqz
         );
+        $port = intval($port);
         $config="<?php
 /*数据库配置*/
 \$dbconfig=array(
-    'host' => '{$host}', //数据库服务器
+    'host' => ".var_export((string)$host, true).", //数据库服务器
     'port' => {$port}, //数据库端口
-    'user' => '{$user}', //数据库用户名
-    'pwd' => '{$pwd}', //数据库密码
-    'dbname' => '{$database}', //数据库名
-    'prefix' => '{$dbqz}' //数据表前缀
+    'user' => ".var_export((string)$user, true).", //数据库用户名
+    'pwd' => ".var_export((string)$pwd, true).", //数据库密码
+    'dbname' => ".var_export((string)$database, true).", //数据库名
+    'prefix' => ".var_export($dbqz, true)." //数据表前缀
 );
 ";
     }
@@ -75,11 +77,11 @@ if($step==3){
             $DB->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
             $DB->exec("set sql_mode = ''");
             $DB->exec("set names utf8");
-            $mysqlversion = $DB->query("select version()")->fetchColumn();
+            $mysqlversion = ($vq = $DB->query("select version()")) ? $vq->fetchColumn() : "0";
             if(version_compare($mysqlversion, '5.5.3', '<')){
                 $errorMsg='MySQL数据库版本太低，需要MySQL 5.6或以上版本！';
             }
-            if(!$_GET['jump'] && !file_put_contents($databaseFile, $config)){
+            if(!$jump && !file_put_contents($databaseFile, $config)){
                 $errorMsg='保存失败，请确保网站根目录有写入权限';
             }
         }
@@ -94,7 +96,7 @@ if($step==3){
         }catch(Exception $e){
             $errorMsg='连接数据库失败：'.$e->getMessage();
         }
-        if(empty($errorMsg) && !$_GET['jump']){
+        if(empty($errorMsg) && !$jump){
             $dbqz = $dbconfig['prefix'];
             $DB->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
             $DB->exec("set sql_mode = ''");

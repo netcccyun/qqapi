@@ -14,7 +14,7 @@ $mod=isset($_GET['mod'])?$_GET['mod']:null;
 ?>
 <?php
 if($mod=='cron'){
-$opentype = explode(',', $conf['opentype']);
+$opentype = explode(',', $conf['opentype'] ?? '');
 ?>
 <div class="panel panel-success">
 <div class="panel-heading"><h3 class="panel-title">计划任务说明</h3></div>
@@ -51,43 +51,43 @@ $opentype = explode(',', $conf['opentype']);
   <form onsubmit="return saveSetting(this)" method="post" class="form-horizontal" role="form">
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">登录服务器IP</label>
-	  <div class="col-sm-9"><input type="text" name="server_ip" value="<?php echo $conf['server_ip']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="server_ip" value="<?php echo htmlspecialchars($conf['server_ip'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">登录服务器端口</label>
-	  <div class="col-sm-9"><input type="text" name="server_port" value="<?php echo $conf['server_port']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="server_port" value="<?php echo htmlspecialchars($conf['server_port'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">登录服务器密钥</label>
-	  <div class="col-sm-9"><input type="text" name="server_key" value="<?php echo $conf['server_key']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="server_key" value="<?php echo htmlspecialchars($conf['server_key'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">登录服务器QQ版本</label>
-	  <div class="col-sm-9"><select class="form-control" name="qq_version" default="<?php echo $conf['qq_version']?>"><option value="0">QQ 经典版</option><option value="1">QQ NT版</option></select></div>
+	  <div class="col-sm-9"><select class="form-control" name="qq_version" default="<?php echo htmlspecialchars($conf['qq_version'] ?? '', ENT_QUOTES); ?>"><option value="0">QQ 经典版</option><option value="1">QQ NT版</option></select></div>
 	</div><hr/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">API接口密钥</label>
-	  <div class="col-sm-9"><div class="input-group"><input type="text" name="apikey" value="<?php echo $conf['apikey']; ?>" class="form-control" required/><span class="input-group-btn"><a href="javascript:generateKey('apikey');" title="重新生成" class="btn btn-default"><i class="glyphicon glyphicon-refresh"></i></a></span></div></div>
+	  <div class="col-sm-9"><div class="input-group"><input type="text" name="apikey" value="<?php echo htmlspecialchars($conf['apikey'] ?? '', ENT_QUOTES); ?>" class="form-control" required/><span class="input-group-btn"><a href="javascript:generateKey('apikey');" title="重新生成" class="btn btn-default"><i class="glyphicon glyphicon-refresh"></i></a></span></div></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">获取COOKIE接口</label>
-	  <div class="col-sm-9"><select class="form-control" name="cookie_open" default="<?php echo $conf['cookie_open']?>"><option value="0">关闭</option><option value="1">开启</option></select><font color="green">获取COOKIE接口专用，不影响其他接口开关</font></div>
+	  <div class="col-sm-9"><select class="form-control" name="cookie_open" default="<?php echo htmlspecialchars($conf['cookie_open'] ?? '', ENT_QUOTES); ?>"><option value="0">关闭</option><option value="1">开启</option></select><font color="green">获取COOKIE接口专用，不影响其他接口开关</font></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">获取COOKIE接口密钥</label>
-	  <div class="col-sm-9"><div class="input-group"><input type="text" name="cookie_key" value="<?php echo $conf['cookie_key']; ?>" class="form-control" required/><span class="input-group-btn"><a href="javascript:generateKey('cookie_key');" title="重新生成" class="btn btn-default"><i class="glyphicon glyphicon-refresh"></i></a></span></div></div>
+	  <div class="col-sm-9"><div class="input-group"><input type="text" name="cookie_key" value="<?php echo htmlspecialchars($conf['cookie_key'] ?? '', ENT_QUOTES); ?>" class="form-control" required/><span class="input-group-btn"><a href="javascript:generateKey('cookie_key');" title="重新生成" class="btn btn-default"><i class="glyphicon glyphicon-refresh"></i></a></span></div></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">调用方IP地址白名单</label>
-	  <div class="col-sm-9"><input type="text" name="white_list" value="<?php echo $conf['white_list']; ?>" class="form-control" placeholder="留空则不限制IP"/><font color="green">留空则不限制IP，多个IP用|隔开</font></div>
+	  <div class="col-sm-9"><input type="text" name="white_list" value="<?php echo htmlspecialchars($conf['white_list'] ?? '', ENT_QUOTES); ?>" class="form-control" placeholder="留空则不限制IP"/><font color="green">留空则不限制IP，多个IP用|隔开</font></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">调用方IP地址获取方式</label>
-	  <div class="col-sm-9"><select class="form-control" name="ip_type" default="<?php echo $conf['ip_type']?>"><option value="0">REMOTE_ADDR</option><option value="1">X_REAL_IP</option></select></div>
+	  <div class="col-sm-9"><select class="form-control" name="ip_type" default="<?php echo htmlspecialchars($conf['ip_type'] ?? '', ENT_QUOTES); ?>"><option value="0">REMOTE_ADDR</option><option value="1">X_REAL_IP</option></select></div>
 	</div><hr/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">查询缓存时长</label>
-	  <div class="col-sm-9"><div class="input-group"><input type="text" name="cache_time" value="<?php echo $conf['cache_time']; ?>" class="form-control" placeholder="0或留空为不缓存"/><span class="input-group-addon">秒</span></div><font color="green">设置查询缓存之后，可以降低请求腾讯接口的频率</font></div>
+	  <div class="col-sm-9"><div class="input-group"><input type="text" name="cache_time" value="<?php echo htmlspecialchars($conf['cache_time'] ?? '', ENT_QUOTES); ?>" class="form-control" placeholder="0或留空为不缓存"/><span class="input-group-addon">秒</span></div><font color="green">设置查询缓存之后，可以降低请求腾讯接口的频率</font></div>
 	</div><br/>
 	<div class="form-group">
 	  <div class="col-sm-offset-3 col-sm-9"><input type="submit" name="submit" value="修改" class="btn btn-primary form-control"/><br/>
@@ -101,7 +101,7 @@ $opentype = explode(',', $conf['opentype']);
 	$mail_name = $conf['mail_recv']?$conf['mail_recv']:$conf['mail_name'];
 	if(!empty($mail_name)){
 	$result=send_mail($mail_name,'邮件发送测试。','这是一封测试邮件！<br/><br/>来自：'.$siteurl);
-	if($result==1)
+	if($result===true)
 		showmsg('邮件发送成功！',1);
 	else
 		showmsg('邮件发送失败！'.$result,3);
@@ -116,47 +116,47 @@ $opentype = explode(',', $conf['opentype']);
   <form onsubmit="return saveSetting(this)" method="post" class="form-horizontal" role="form">
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">QQ失效后邮件提醒</label>
-	  <div class="col-sm-9"><select class="form-control" name="mail_open" default="<?php echo $conf['mail_open']?>"><option value="0">关闭</option><option value="1">开启</option></select></div>
+	  <div class="col-sm-9"><select class="form-control" name="mail_open" default="<?php echo htmlspecialchars($conf['mail_open'] ?? '', ENT_QUOTES); ?>"><option value="0">关闭</option><option value="1">开启</option></select></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">发信模式</label>
-	  <div class="col-sm-9"><select class="form-control" name="mail_cloud" default="<?php echo $conf['mail_cloud']?>"><option value="0">SMTP发信</option><option value="1">搜狐Sendcloud</option><option value="2">阿里云邮件推送</option></select></div>
+	  <div class="col-sm-9"><select class="form-control" name="mail_cloud" default="<?php echo htmlspecialchars($conf['mail_cloud'] ?? '', ENT_QUOTES); ?>"><option value="0">SMTP发信</option><option value="1">搜狐Sendcloud</option><option value="2">阿里云邮件推送</option></select></div>
 	</div><br/>
-	<div id="frame_set1" style="<?php echo $conf['mail_cloud']>1?'display:none;':null; ?>">
+	<div id="frame_set1" style="<?php echo intval($conf['mail_cloud'] ?? 0)>0?'display:none;':null; ?>">
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">SMTP服务器</label>
-	  <div class="col-sm-9"><input type="text" name="mail_smtp" value="<?php echo $conf['mail_smtp']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_smtp" value="<?php echo htmlspecialchars($conf['mail_smtp'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">SMTP端口</label>
-	  <div class="col-sm-9"><input type="text" name="mail_port" value="<?php echo $conf['mail_port']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_port" value="<?php echo htmlspecialchars($conf['mail_port'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">邮箱账号</label>
-	  <div class="col-sm-9"><input type="text" name="mail_name" value="<?php echo $conf['mail_name']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_name" value="<?php echo htmlspecialchars($conf['mail_name'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">邮箱密码</label>
-	  <div class="col-sm-9"><input type="text" name="mail_pwd" value="<?php echo $conf['mail_pwd']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_pwd" value="<?php echo htmlspecialchars($conf['mail_pwd'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	</div>
-	<div id="frame_set2" style="<?php echo $conf['mail_cloud']==0?'display:none;':null; ?>">
+	<div id="frame_set2" style="<?php echo intval($conf['mail_cloud'] ?? 0)==0?'display:none;':null; ?>">
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">API_USER</label>
-	  <div class="col-sm-9"><input type="text" name="mail_apiuser" value="<?php echo $conf['mail_apiuser']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_apiuser" value="<?php echo htmlspecialchars($conf['mail_apiuser'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">API_KEY</label>
-	  <div class="col-sm-9"><input type="text" name="mail_apikey" value="<?php echo $conf['mail_apikey']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_apikey" value="<?php echo htmlspecialchars($conf['mail_apikey'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">发信邮箱</label>
-	  <div class="col-sm-9"><input type="text" name="mail_name2" value="<?php echo $conf['mail_name2']; ?>" class="form-control"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_name2" value="<?php echo htmlspecialchars($conf['mail_name2'] ?? '', ENT_QUOTES); ?>" class="form-control"/></div>
 	</div><br/>
 	</div>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">收信邮箱</label>
-	  <div class="col-sm-9"><input type="text" name="mail_recv" value="<?php echo $conf['mail_recv']; ?>" class="form-control" placeholder="不填默认为发信邮箱"/></div>
+	  <div class="col-sm-9"><input type="text" name="mail_recv" value="<?php echo htmlspecialchars($conf['mail_recv'] ?? '', ENT_QUOTES); ?>" class="form-control" placeholder="不填默认为发信邮箱"/></div>
 	</div><br/>
 	<div class="form-group">
 	  <div class="col-sm-offset-3 col-sm-9"><input type="submit" name="submit" value="修改" class="btn btn-primary form-control"/><br/><?php if($conf['mail_name']){?>[<a href="set.php?mod=mailtest">给 <?php echo $conf['mail_recv']?$conf['mail_recv']:$conf['mail_name']?> 发一封测试邮件</a>]<?php }?>
@@ -181,17 +181,19 @@ $("select[name='mail_cloud']").change(function(){
 });
 </script>
 <?php
-}elseif($mod=='account_n' && $_POST['do']=='submit'){
+}elseif($mod=='account_n' && isset($_POST['do']) && $_POST['do']=='submit'){
 	if(!checkRefererHost())exit;
-	$user=$_POST['user'];
-	$oldpwd=$_POST['oldpwd'];
-	$newpwd=$_POST['newpwd'];
-	$newpwd2=$_POST['newpwd2'];
-	if($user==null)showmsg('用户名不能为空！',3);
+	$user=isset($_POST['user']) && is_string($_POST['user']) ? trim($_POST['user']) : '';
+	$oldpwd=isset($_POST['oldpwd']) && is_string($_POST['oldpwd']) ? $_POST['oldpwd'] : '';
+	$newpwd=isset($_POST['newpwd']) && is_string($_POST['newpwd']) ? $_POST['newpwd'] : '';
+	$newpwd2=isset($_POST['newpwd2']) && is_string($_POST['newpwd2']) ? $_POST['newpwd2'] : '';
+	if($user==='')showmsg('用户名不能为空！',3);
+	if($newpwd!=='' || $newpwd2!==''){
+		if(!hash_equals((string)$conf['admin_pwd'], $oldpwd))showmsg('旧密码不正确！',3);
+		if($newpwd!==$newpwd2)showmsg('两次输入的密码不一致！',3);
+	}
 	saveSetting('admin_user',$user);
-	if(!empty($newpwd) && !empty($newpwd2)){
-		if($oldpwd!=$conf['admin_pwd'])showmsg('旧密码不正确！',3);
-		if($newpwd!=$newpwd2)showmsg('两次输入的密码不一致！',3);
+	if($newpwd!==''){
 		saveSetting('admin_pwd',$newpwd);
 	}
 	showmsg('修改成功！请重新登录',1);
@@ -203,7 +205,7 @@ $("select[name='mail_cloud']").change(function(){
   <form action="./set.php?mod=account_n" method="post" class="form-horizontal" role="form"><input type="hidden" name="do" value="submit"/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">用户名</label>
-	  <div class="col-sm-9"><input type="text" name="user" value="<?php echo $conf['admin_user']; ?>" class="form-control" required/></div>
+	  <div class="col-sm-9"><input type="text" name="user" value="<?php echo htmlspecialchars($conf['admin_user'] ?? '', ENT_QUOTES); ?>" class="form-control" required/></div>
 	</div><br/>
 	<div class="form-group">
 	  <label class="col-sm-3 control-label">旧密码</label>

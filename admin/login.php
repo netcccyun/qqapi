@@ -4,12 +4,12 @@
 **/
 include("../includes/common.php");
 if(isset($_POST['user']) && isset($_POST['pass'])){
-	$user=daddslashes($_POST['user']);
-	$pass=daddslashes($_POST['pass']);
-	if($user==$conf['admin_user'] && $pass==$conf['admin_pwd']) {
+	$user=$_POST['user'];
+	$pass=$_POST['pass'];
+	if(hash_equals((string)$conf['admin_user'], $user) && hash_equals((string)$conf['admin_pwd'], $pass)) {
 		$session=md5($user.$pass.$password_hash);
 		$token=authcode("{$user}\t{$session}", 'ENCODE', SYS_KEY);
-		setcookie("admin_token", $token, time() + 604800, null, null, null, true);
+		setcookie("admin_token", $token, time() + 604800, '', '', false, true);
 		@header('Content-Type: text/html; charset=UTF-8');
 		exit("<script language='javascript'>alert('登陆后台管理成功！');window.location.href='./';</script>");
 	}else{

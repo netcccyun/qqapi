@@ -8,16 +8,41 @@ class QQLogin
     public $errmsg;
     public $uinlost = false;
 
+    //QQ服务端地址与客户端类型
+    private function serverUrl()
+    {
+        global $conf;
+        return 'http://'.($conf['server_ip'] ?? '127.0.0.1').':'.intval($conf['server_port'] ?? 0);
+    }
+
+    private function qqType()
+    {
+        global $conf;
+        return ($conf['qq_version'] ?? '0') == '1' ? 'nt' : 'qq';
+    }
+
+    //从响应头提取cookie字符串
+    private function parseCookie($header)
+    {
+        $cookie = '';
+        if (!is_string($header) || $header === '') return $cookie;
+        preg_match_all('/Set-Cookie: (.*);/iU', $header, $matchs);
+        foreach ($matchs[1] as $val) {
+            if (substr($val, -1) == '=') continue;
+            $cookie .= $val . '; ';
+        }
+        return substr($cookie, 0, -2);
+    }
+
     //已登录的QQ列表
     public function uinList()
     {
         global $conf;
-        $type = $conf['qq_version'] == '1' ? 'nt' : 'qq';
-        $url = 'http://'.$conf['server_ip'].':'.$conf['server_port'];
-        $post = json_encode(['function'=>'GetAllQQlist', 'token'=>$conf['server_key'], 'type'=>$type]);
+        $url = $this->serverUrl();
+        $post = json_encode(['function'=>'GetAllQQlist', 'token'=>$conf['server_key'] ?? '', 'type'=>$this->qqType()]);
         $res = $this->curl($url, $post, 0, 0, 0, 1);
-        $arr = json_decode($res, true);
-        if(isset($arr['code']) && $arr['code']==1){
+        $arr = json_decode((string)$res, true);
+        if(isset($arr['code']) && $arr['code']==1 && is_array($arr['data'] ?? null)){
             return $arr['data'];
         }
         return false;
@@ -26,12 +51,11 @@ class QQLogin
     public function getClientKey($uin)
     {
         global $conf;
-        $url = 'http://'.$conf['server_ip'].':'.$conf['server_port'];
-        $type = $conf['qq_version'] == '1' ? 'nt' : 'qq';
-        $post = json_encode(['function'=>'GetClientKey', 'token'=>$conf['server_key'], 'param'=>['p1'=>$uin], 'type'=>$type]);
+        $url = $this->serverUrl();
+        $post = json_encode(['function'=>'GetClientKey', 'token'=>$conf['server_key'] ?? '', 'param'=>['p1'=>$uin], 'type'=>$this->qqType()]);
         $res = $this->curl($url, $post, 0, 0, 0, 1);
-        $arr = json_decode($res, true);
-        if(isset($arr['code']) && $arr['code']==1){
+        $arr = json_decode((string)$res, true);
+        if(isset($arr['code']) && $arr['code']==1 && !empty($arr['data']['clientkey'])){
             return $arr['data']['clientkey'];
         }
         $this->uinlost = true;
@@ -51,8 +75,8 @@ class QQLogin
         $daid = $typeinfo[0];
         $aid = $typeinfo[1];
         $surl = $typeinfo[2];
-        $url = 'https://ssl.ptlogin2.qq.com/jump?ptlang=2052&clientuin=' . $uin . '&clientkey='.$clientkey.'&u1=' . urlencode($surl) . '&source=panelstar&pt_aid=' . $aid . '&daid=' . $daid . '&pt_3rd_aid=0';
-        if($conf['qq_version'] == '1') $url .= '&keyindex=19';
+        $url = 'https://ssl.ptlogin2.qq.com/jump?ptlang=2052&clientuin=' . urlencode((string)$uin) . '&clientkey='.urlencode($clientkey).'&u1=' . urlencode($surl) . '&source=panelstar&pt_aid=' . $aid . '&daid=' . $daid . '&pt_3rd_aid=0';
+        if($this->qqType() == 'nt') $url .= '&keyindex=19';
         $res = $this->curl($url, 0, 0, 0, 1);
         if ($res['code'] == 302 && !empty($res['redirect_url']) && strpos($res['redirect_url'], '//www.qq.com/')===false) {
             return true;
@@ -80,18 +104,16 @@ class QQLogin
         $aid = $typeinfo[1];
         $surl = $typeinfo[2];
 
-        $url = 'https://ssl.ptlogin2.qq.com/jump?ptlang=2052&clientuin=' . $uin . '&clientkey='.$clientkey.'&u1=' . urlencode($surl) . '&source=panelstar&pt_aid=' . $aid . '&daid=' . $daid . '&pt_3rd_aid='.$pt_3rd_aid;
-        if($conf['qq_version'] == '1') $url .= '&keyindex=19';
+        $url = 'https://ssl.ptlogin2.qq.com/jump?ptlang=2052&clientuin=' . urlencode((string)$uin) . '&clientkey='.urlencode($clientkey).'&u1=' . urlencode($surl) . '&source=panelstar&pt_aid=' . $aid . '&daid=' . $daid . '&pt_3rd_aid='.urlencode((string)$pt_3rd_aid);
+        if($this->qqType() == 'nt') $url .= '&keyindex=19';
         $res = $this->curl($url, 0, 0, 0, 1);
         if ($res['code'] == 302 && !empty($res['redirect_url']) && strpos($res['redirect_url'], '//www.qq.com/')===false) {
             $res = $this->curl($res['redirect_url'], 0, 0, 0, 1);
-            $cookie = '';
-            preg_match_all('/Set-Cookie: (.*);/iU', $res['header'], $matchs);
-            foreach ($matchs[1] as $val) {
-                if (substr($val, -1) == '=') continue;
-                $cookie .= $val . '; ';
+            $cookie = $this->parseCookie($res['header']);
+            if ($cookie === '') {
+                $this->errmsg = '快捷登录成功，获取COOKIE失败';
+                return false;
             }
-            $cookie = substr($cookie, 0, -2);
             return $cookie;
         } else {
             $this->uinlost = true;
@@ -151,13 +173,17 @@ class QQLogin
         $cookie = $this->login($uin, 'connect', $client_id);
         if ($cookie === false) return false;
 
-        preg_match("/p_skey=(.*?);/", $cookie, $pskey);
+        //p_skey可能位于cookie末尾（后面没有分号）
+        if (!preg_match("/p_skey=([^;]*)/", $cookie, $pskey) || $pskey[1] === '') {
+            $this->errmsg = '获取p_skey失败';
+            return false;
+        }
         $url = 'https://graph.qq.com/oauth2.0/authorize';
-        $post = 'response_type=code&client_id=' . $client_id . '&redirect_uri=' . urlencode($redirect_uri) . '&scope=&state=STATE&switch=&from_ptlogin=1&src=1&update_auth=1&openapi=1010&g_tk=' . getGTK($pskey[1]) . '&auth_time=' . time() . '928&ui=A50D9994-9D16-4A65-B7FE-8D2A5D1134EC';
-        $referer = 'https://graph.qq.com/oauth2.0/show?which=Login&display=pc&response_type=code&client_id=' . $client_id . '&redirect_uri=' . urlencode($redirect_uri) . '&state=STATE';
+        $post = 'response_type=code&client_id=' . urlencode((string)$client_id) . '&redirect_uri=' . urlencode($redirect_uri) . '&scope=&state=STATE&switch=&from_ptlogin=1&src=1&update_auth=1&openapi=1010&g_tk=' . getGTK($pskey[1]) . '&auth_time=' . time() . '928&ui=A50D9994-9D16-4A65-B7FE-8D2A5D1134EC';
+        $referer = 'https://graph.qq.com/oauth2.0/show?which=Login&display=pc&response_type=code&client_id=' . urlencode((string)$client_id) . '&redirect_uri=' . urlencode($redirect_uri) . '&state=STATE';
         $res = $this->curl($url, $post, $referer, $cookie, 1);
         if (preg_match("/Location: (.*?)\r\n/i", $res['header'], $match)) {
-            parse_str(parse_url($match[1], PHP_URL_QUERY), $query_arr);
+            parse_str((string)parse_url($match[1], PHP_URL_QUERY), $query_arr);
             if(isset($query_arr['code'])){
                 return $query_arr['code'];
             }elseif(isset($query_arr['error_description'])){
@@ -220,27 +246,23 @@ class QQLogin
             case 'qcloud':
                 return $this->loginQcloud($code);
                 break;
+            default:
+                $this->errmsg = '无此登录类型';
+                return false;
         }
     }
 
     private function loginVideo($code)
     {
-        $url = 'https://access.video.qq.com/user/auth_login?vappid=11059694&vsecret=fdf61a6be0aad57132bc5cdf78ac30145b6cd2c1470b0cfe&raw=1&type=qq&appid=101483052&code=' . $code;
+        $url = 'https://access.video.qq.com/user/auth_login?vappid=11059694&vsecret=fdf61a6be0aad57132bc5cdf78ac30145b6cd2c1470b0cfe&raw=1&type=qq&appid=101483052&code=' . urlencode($code);
         $referer = 'https://graph.qq.com/';
         $res = $this->curl($url, 0, $referer, 0, 1);
         if (preg_match("/var json = '(.*?)';/", $res['body'], $match)) {
             $arr = json_decode($match[1], true);
             if (isset($arr['next_refresh_time'])) {
-                $cookie = '';
-                preg_match_all('/Set-Cookie: (.*);/iU', $res['header'], $matchs);
-                foreach ($matchs[1] as $val) {
-                    if (substr($val, -1) == '=') continue;
-                    $cookie .= $val . '; ';
-                }
-                $cookie = substr($cookie, 0, -2);
-                return $cookie;
+                return $this->parseCookie($res['header']);
             } else {
-                $this->errmsg = '登录腾讯视频失败，' . ($arr['msg'] ? $arr['msg'] : $match[1]);
+                $this->errmsg = '登录腾讯视频失败，' . (!empty($arr['msg']) ? $arr['msg'] : $match[1]);
             }
         } else {
             $this->errmsg = '登录腾讯视频失败，返回数据解析失败';
@@ -251,19 +273,12 @@ class QQLogin
     private function loginMusic($code)
     {
         $url = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
-        $post = '{"comm":{"g_tk":5381,"platform":"yqq","ct":24,"cv":0},"req":{"module":"QQConnectLogin.LoginServer","method":"QQLogin","param":{"code":"'.$code.'"}}}';
+        $post = json_encode(['comm'=>['g_tk'=>5381,'platform'=>'yqq','ct'=>24,'cv'=>0], 'req'=>['module'=>'QQConnectLogin.LoginServer','method'=>'QQLogin','param'=>['code'=>(string)$code]]]);
         $referer = 'https://y.qq.com/';
         $res = $this->curl($url, $post, $referer, 0, 1);
-        $arr = json_decode($res['body'], true);
-        if (isset($arr['code']) && $arr['code']==0 && $arr['req']['code']==0) {
-            $cookie = '';
-            preg_match_all('/set-cookie: (.*);/iU', $res['header'], $matchs);
-            foreach ($matchs[1] as $val) {
-                if (substr($val, -1) == '=') continue;
-                $cookie .= $val . '; ';
-            }
-            $cookie = substr($cookie, 0, -2);
-            return $cookie;
+        $arr = json_decode((string)$res['body'], true);
+        if (isset($arr['code']) && $arr['code']==0 && isset($arr['req']['code']) && $arr['req']['code']==0) {
+            return $this->parseCookie($res['header']);
         } elseif(isset($arr['req']['msg'])) {
             $this->errmsg = '登录QQ音乐失败，' . $arr['req']['msg'];
         } else {
@@ -274,54 +289,38 @@ class QQLogin
 
     private function loginWenwen($code)
     {
-        $url = 'https://wenwen.sogou.com/login/qq/user_info?business=wenwen&return_url=aHR0cHM6Ly93ZW53ZW4uc29nb3UuY29tLw==&code='.$code.'&state='.time().'968';
+        $url = 'https://wenwen.sogou.com/login/qq/user_info?business=wenwen&return_url=aHR0cHM6Ly93ZW53ZW4uc29nb3UuY29tLw==&code='.urlencode($code).'&state='.time().'968';
         $referer = 'https://graph.qq.com/';
         $res = $this->curl($url, 0, $referer, 0, 1);
-        $cookie = '';
-        preg_match_all('/set-cookie: (.*);/iU', $res['header'], $matchs);
-        foreach ($matchs[1] as $val) {
-            if (substr($val, -1) == '=') continue;
-            $cookie .= $val . '; ';
+        $cookie = $this->parseCookie($res['header']);
+        if ($cookie === '') {
+            $this->errmsg = '登录腾讯问问失败，获取cookie失败';
+            return false;
         }
-        $cookie = substr($cookie, 0, -2);
         return $cookie;
     }
 
     private function loginDongman($code)
     {
         $url = 'https://ac.qq.com/User/qqInfo';
-        $post = 'code='.$code;
+        $post = 'code='.urlencode($code);
         $referer = 'https://ac.qq.com/loginSuccess.html';
         $res = $this->curl($url, $post, $referer, 0, 1);
-        $arr = json_decode($res['body'], true);
+        $arr = json_decode((string)$res['body'], true);
         if (isset($arr['status']) && $arr['status']==2) {
-            $cookie = '';
-            preg_match_all('/Set-Cookie: (.*);/iU', $res['header'], $matchs);
-            foreach ($matchs[1] as $val) {
-                if (substr($val, -1) == '=') continue;
-                $cookie .= $val . '; ';
-            }
-            $cookie = substr($cookie, 0, -2);
-            return $cookie;
+            return $this->parseCookie($res['header']);
         } else {
-            $this->errmsg = '登录腾讯动漫失败，' . $res['body'];
+            $this->errmsg = '登录腾讯动漫失败，' . mb_substr((string)$res['body'], 0, 60);
         }
         return false;
     }
 
     private function loginWeishi($code)
     {
-        $url = 'https://h5.weishi.qq.com/weishi/account/login?r_url=http%3A%2F%2Fh5.weishi.qq.com%2F&loginfrom=qc&code='.$code.'&state=state';
+        $url = 'https://h5.weishi.qq.com/weishi/account/login?r_url=http%3A%2F%2Fh5.weishi.qq.com%2F&loginfrom=qc&code='.urlencode($code).'&state=state';
         $referer = 'https://graph.qq.com/';
         $res = $this->curl($url, 0, $referer, 0, 1);
-        if ($res['code'] == 200) {
-            $cookie = '';
-            preg_match_all('/set-cookie: (.*);/iU', $res['header'], $matchs);
-            foreach ($matchs[1] as $val) {
-                if (substr($val, -1) == '=') continue;
-                $cookie .= $val . '; ';
-            }
-            $cookie = substr($cookie, 0, -2);
+        if ($res['code'] == 200 && ($cookie = $this->parseCookie($res['header'])) !== '') {
             return $cookie;
         } else {
             $this->errmsg = '登录腾讯微视失败';
@@ -333,12 +332,13 @@ class QQLogin
     {
         $state = random(12);
         $cookie = 'qcmainCSRFToken='.$state;
-        $url = 'https://cloud.tencent.com/login/qqAccessCallback?s_url=https%3A%2F%2Fcloud.tencent.com%2Flogin%2Fcallback%3Flogin_type%3Dqq%26s_url%3Dhttps%253A%252F%252Fconsole.cloud.tencent.com%252F&passthruCallback=1&fwd_flag=7&code='.$code.'&state='.$state;
+        $url = 'https://cloud.tencent.com/login/qqAccessCallback?s_url=https%3A%2F%2Fcloud.tencent.com%2Flogin%2Fcallback%3Flogin_type%3Dqq%26s_url%3Dhttps%253A%252F%252Fconsole.cloud.tencent.com%252F&passthruCallback=1&fwd_flag=7&code='.urlencode($code).'&state='.$state;
         $referer = 'https://graph.qq.com/oauth2.0/show';
         $res = $this->curl($url, 0, $referer, $cookie, 1);
-        if ($res['code'] == 302) {
+        if ($res['code'] == 302 && !empty($res['redirect_url'])) {
             $res = $this->curl($res['redirect_url'], 0, $referer, $cookie, 1);
-            if ($res['code'] == 302) {
+            if ($res['code'] == 302 && !empty($res['redirect_url'])) {
+                $redirect_url = $res['redirect_url'];
                 $cookie = '';
                 preg_match_all('/set-cookie: (.*);/iU', $res['header'], $matchs);
                 foreach ($matchs[1] as $val) {
@@ -354,27 +354,28 @@ class QQLogin
                 }
                 $uin = getUin($uin);
 
-                $this->curl($res['redirect_url'], 0, $referer, $cookie);
+                $this->curl($redirect_url, 0, $referer, $cookie);
 
                 $gtk = getGTK($skey);
                 $post = '{"fwdFlag":7,"sUrl":"https://console.cloud.tencent.com/"}';
-                $res = $this->curl('https://cloud.tencent.com/auth-api/forward/forward?uin='.$uin.'&ownerUin=&csrfCode='.$gtk.'&t='.time().'123', $post, $res['redirect_url'], $cookie, 0, 1);
-                $arr = json_decode($res, true);
+                $res = $this->curl('https://cloud.tencent.com/auth-api/forward/forward?uin='.$uin.'&ownerUin=&csrfCode='.$gtk.'&t='.time().'123', $post, $redirect_url, $cookie, 0, 1);
+                $arr = json_decode((string)$res, true);
                 if(isset($arr['success']) && $arr['success']==1){
                     if(isset($arr['data']['needVerify']) && $arr['data']['needVerify'] == true){
-                        $post = '{"authType":0,"ownerUin":'.$uin.',"code":"","rmDevice":0}';
-                        $res = $this->curl('https://cloud.tencent.com/auth-api/login/verify?uin='.$uin.'&ownerUin=&csrfCode='.$gtk.'&t='.time().'123', $post, $res['redirect_url'], $cookie, 0, 1);
-                        $arr = json_decode($res, true);
-                        if(isset($arr['success']) && $arr['success']==1){
-                        }else{
-                            $this->errmsg = '登录腾讯云失败，'.$arr['message'];
+                        $post = json_encode(['authType'=>0, 'ownerUin'=>intval($uin), 'code'=>'', 'rmDevice'=>0]);
+                        $res = $this->curl('https://cloud.tencent.com/auth-api/login/verify?uin='.$uin.'&ownerUin=&csrfCode='.$gtk.'&t='.time().'123', $post, $redirect_url, $cookie, 0, 1);
+                        $arr = json_decode((string)$res, true);
+                        if(!isset($arr['success']) || $arr['success']!=1){
+                            $this->errmsg = '登录腾讯云失败，'.($arr['message'] ?? '二次验证失败');
                             return false;
                         }
                     }
                     return $cookie;
                 }else{
-                    $this->errmsg = '登录腾讯云失败，'.$arr['message'];
+                    $this->errmsg = '登录腾讯云失败，'.($arr['message'] ?? '接口请求失败');
                 }
+            } else {
+                $this->errmsg = '登录腾讯云失败，跳转地址获取失败';
             }
         } else {
             $this->errmsg = '登录腾讯云失败';
@@ -388,6 +389,7 @@ class QQLogin
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        $httpheader = [];
         $httpheader[] = "Accept: application/json";
         $httpheader[] = "Accept-Encoding: gzip,deflate,sdch";
         $httpheader[] = "Accept-Language: zh-CN,zh;q=0.8";
@@ -420,6 +422,7 @@ class QQLogin
             $headers = substr($ret, 0, $headerSize);
             $body = substr($ret, $headerSize);
             $ret = array();
+            $ret['redirect_url'] = null;
             $ret['code'] = $httpCode;
             $ret['header'] = $headers;
             $ret['body'] = $body;

@@ -13,8 +13,8 @@ class QQTool
     public function __construct($uin, $cookie)
     {
         $this->uin = $uin;
-        $this->cookie = $cookie;
-        if (strpos($cookie, 'p_skey=')) {
+        $this->cookie = $cookie = (string)$cookie;
+        if (strpos($cookie, 'p_skey=') !== false) {
             $pskey = getSubstr($cookie, 'p_skey=', ';');
             $this->gtk = getGTK($pskey);
         } else {
@@ -26,22 +26,24 @@ class QQTool
     //获取说说列表
     public function getshuoshuo($touin, $page = 1)
     {
-        $pos = ($page - 1) * 10;
+        $touin = urlencode((string)$touin);
+        $pos = (max(1, intval($page)) - 1) * 10;
         $url = 'https://user.qzone.qq.com/proxy/domain/taotao.qq.com/cgi-bin/emotion_cgi_msglist_v6?uin=' . $touin . '&ftype=0&sort=0&pos=' . $pos . '&num=10&replynum=0&code_version=1&format=json&need_private_comment=0&g_tk=' . $this->gtk;
         $data = get_curl($url, 0, 'https://user.qzone.qq.com/' . $touin, $this->cookie);
-        $data = mb_convert_encoding($data, "UTF-8", "UTF-8");
+        $data = mb_convert_encoding((string)$data, "UTF-8", "UTF-8");
         $arr = json_decode($data, true);
-        if (isset($arr['code']) && $arr['code'] == 0) {
+        $code = $arr['code'] ?? null;
+        if ($code === 0 || $code === '0') {
             $list = [];
-            foreach ($arr['msglist'] as $row) {
-                $content = $row['content'] ? $row['content'] : $row['rt_con']['content'];
-                $list[] = ['tid' => $row['tid'], 'content' => $content, 'time' => $row['created_time']];
+            foreach (($arr['msglist'] ?? []) ?: [] as $row) {
+                $content = !empty($row['content']) ? $row['content'] : ($row['rt_con']['content'] ?? '');
+                $list[] = ['tid' => $row['tid'] ?? null, 'content' => $content, 'time' => $row['created_time'] ?? null];
             }
             $result = array("code" => 0, "data" => $list);
-        } elseif ($arr['code'] == -3000) {
+        } elseif ($code == -3000) {
             $this->cookiezt = true;
-            $result = array("code" => -1, "subcode"=>101, "msg" => '获取最新说说失败！' . $arr['message']);
-        } elseif ($arr['code'] == -10031) {
+            $result = array("code" => -1, "subcode"=>101, "msg" => '获取最新说说失败！' . ($arr['message'] ?? ''));
+        } elseif ($code == -10031) {
             $result = array("code" => -1, "subcode"=>103, "msg" => '当前QQ的空间未开放访问权限！');
         } elseif (isset($arr['message'])) {
             $result = array("code" => -1, "subcode"=>102, "msg" => '获取最新说说失败！' . $arr['message']);
@@ -54,22 +56,24 @@ class QQTool
     //获取说说列表2
     public function getshuoshuo_bak($touin, $page = 1)
     {
-        $pos = ($page - 1) * 10;
+        $touin = urlencode((string)$touin);
+        $pos = (max(1, intval($page)) - 1) * 10;
         $url = 'https://mobile.qzone.qq.com/list?g_tk=' . $this->gtk . '&res_attach=att%3Doffset%253D' . $pos . '&format=json&list_type=shuoshuo&action=0&res_uin=' . $touin . '&count=10';
         $data = get_curl($url, 0, 'https://h5.qzone.qq.com/mqzone/profile' . $touin, $this->cookie);
-        $data = mb_convert_encoding($data, "UTF-8", "UTF-8");
+        $data = mb_convert_encoding((string)$data, "UTF-8", "UTF-8");
         $arr = json_decode($data, true);
-        if (isset($arr['code']) && $arr['code'] == 0) {
+        $code = $arr['code'] ?? null;
+        if ($code === 0 || $code === '0') {
             $list = [];
-            foreach ($arr['data']['vFeeds'] as $row) {
-                $content = $row['summary']['summary'] ? $row['summary']['summary'] : '无文字内容';
-                $list[] = ['tid' => $row['id']['cellid'], 'content' => $content, 'time' => $row['comm']['time']];
+            foreach (($arr['data']['vFeeds'] ?? []) ?: [] as $row) {
+                $content = !empty($row['summary']['summary']) ? $row['summary']['summary'] : '无文字内容';
+                $list[] = ['tid' => $row['id']['cellid'] ?? null, 'content' => $content, 'time' => $row['comm']['time'] ?? null];
             }
             $result = array("code" => 0, "data" => $list);
-        } elseif ($arr['code'] == -3000) {
+        } elseif ($code == -3000) {
             $this->cookiezt = true;
-            $result = array("code" => -1, "subcode"=>101, "msg" => '获取最新说说失败！' . $arr['message']);
-        } elseif ($arr['code'] == -10031) {
+            $result = array("code" => -1, "subcode"=>101, "msg" => '获取最新说说失败！' . ($arr['message'] ?? ''));
+        } elseif ($code == -10031) {
             $result = array("code" => -1, "subcode"=>103, "msg" => '当前QQ的空间未开放访问权限！');
         } elseif (isset($arr['message'])) {
             $result = array("code" => -1, "subcode"=>102, "msg" => '获取最新说说失败！' . $arr['message']);
@@ -82,21 +86,23 @@ class QQTool
     //获取日志列表
     public function getrizhi($touin, $page = 1)
     {
-        $pos = ($page - 1) * 10;
+        $touin = urlencode((string)$touin);
+        $pos = (max(1, intval($page)) - 1) * 10;
         $url = 'https://user.qzone.qq.com/proxy/domain/b.qzone.qq.com/cgi-bin/blognew/get_abs?hostUin=' . $touin . '&uin=' . $this->uin . '&blogType=0&cateName=&cateHex=&statYear=2010&reqInfo=5&pos=' . $pos . '&num=10&sortType=0&absType=0&source=0&rand=&ref=qzone&g_tk=' . $this->gtk . '&verbose=1&format=json';
         $data = get_curl($url, 0, 'https://user.qzone.qq.com/' . $touin, $this->cookie);
-        $data = mb_convert_encoding($data, "UTF-8", "GBK");
+        $data = mb_convert_encoding((string)$data, "UTF-8", "GBK");
         $arr = json_decode($data, true);
-        if (isset($arr['code']) && $arr['code'] == 0) {
+        $code = $arr['code'] ?? null;
+        if ($code === 0 || $code === '0') {
             $list = [];
-            foreach ($arr['data']['list'] as $row) {
-                $list[] = ['id' => $row['blogId'], 'title' => $row['title'], 'time' => $row['pubTime']];
+            foreach (($arr['data']['list'] ?? []) ?: [] as $row) {
+                $list[] = ['id' => $row['blogId'] ?? null, 'title' => $row['title'] ?? null, 'time' => $row['pubTime'] ?? null];
             }
             $result = array("code" => 0, "data" => $list);
-        } elseif ($arr['code'] == -3000) {
+        } elseif ($code == -3000) {
             $this->cookiezt = true;
-            $result = array("code" => -1, "subcode"=>101, "msg" => '获取最新日志失败！' . $arr['message']);
-        } elseif ($arr['code'] == -10031) {
+            $result = array("code" => -1, "subcode"=>101, "msg" => '获取最新日志失败！' . ($arr['message'] ?? ''));
+        } elseif ($code == -10031) {
             $result = array("code" => -1, "subcode"=>103, "msg" => '当前QQ的空间未开放访问权限！');
         } elseif (isset($arr['message'])) {
             $result = array("code" => -1, "subcode"=>102, "msg" => '获取最新日志失败！' . $arr['message']);
@@ -109,21 +115,23 @@ class QQTool
     //获取空间人气
     public function getvisitcount($uin)
     {
+        $uin = urlencode((string)$uin);
         $url = 'https://user.qzone.qq.com/proxy/domain/g.qzone.qq.com/cgi-bin/friendshow/cgi_get_visitor_simple?uin='.$uin.'&mask=1&g_tk=' . $this->gtk;
         $data = get_curl($url, 0, 'https://user.qzone.qq.com/' . $uin, $this->cookie);
-        $arr = jsonp_decode($data, true);
+        $arr = jsonp_decode((string)$data, true);
         if (isset($arr['code']) && $arr['code'] == 0) {
-            $todaycount = $arr['data']['modvisitcount'][0]['todaycount'];
-            $totalcount = $arr['data']['modvisitcount'][0]['totalcount'];
+            $todaycount = $arr['data']['modvisitcount'][0]['todaycount'] ?? null;
+            $totalcount = $arr['data']['modvisitcount'][0]['totalcount'] ?? null;
             $result = array("code" => 0, "todaycount" => $todaycount, "totalcount" => $totalcount);
         } elseif (isset($arr['error'])) {
-            if($arr['error']['type'] == -3){
+            $errtype = $arr['error']['type'] ?? null;
+            if($errtype == -3){
                 $this->cookiezt = true;
                 $result = array("code" => -1, "subcode"=>101, "msg" => '获取空间人气失败！COOKIE已失效');
-            }elseif($arr['error']['type'] == -6){
+            }elseif($errtype == -6){
                 $result = array("code" => -1, "subcode"=>103, "msg" => '当前QQ的空间未开放访问权限！');
             }else{
-                $result = array("code" => -1, "subcode"=>102, "msg" => '获取空间人气失败！'.$arr['error']['msg']);
+                $result = array("code" => -1, "subcode"=>102, "msg" => '获取空间人气失败！'.($arr['error']['msg'] ?? ''));
             }
         } else {
             $result = array("code" => -1, "subcode"=>102, "msg" => '获取空间人气失败！请稍候再试');
@@ -134,23 +142,23 @@ class QQTool
     //获取已开通权益
     public function getprivilege($uin)
     {
-        $url = 'https://club.vip.qq.com/guestprivilege?friend=' . $uin;
+        $url = 'https://club.vip.qq.com/guestprivilege?friend=' . urlencode((string)$uin);
         $ua = 'Mozilla/5.0 (Linux; Android 12; M2011K2C Build/SKQ1.211006.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/98.0.4758.102 MQQBrowser/6.2 TBS/046317 Mobile Safari/537.36 V1_AND_SQ_8.9.23_3584_YYB_D QQ/8.9.23.9865 NetType/4G WebP/0.3.0 AppId/537143495';
-        $data = get_curl($url, 0, 0, $this->cookie, 0, $ua);
-        $data = getSubstr($data, 'window.__INITIAL_STATE__=', ';(function(){');
+        $html = (string)get_curl($url, 0, 0, $this->cookie, 0, $ua);
+        $data = getSubstr($html, 'window.__INITIAL_STATE__=', ';(function(){');
         if ($data) {
             $arr = json_decode($data, true);
-            if (isset($arr['privilege']['guestPrivileges'])) {
+            if (isset($arr['privilege']['guestPrivileges']) && is_array($arr['privilege']['guestPrivileges'])) {
                 $privilege = [];
                 foreach ($arr['privilege']['guestPrivileges'] as $row) {
-                    $privilege[] = $row['privilege'];
+                    $privilege[] = $row['privilege'] ?? null;
                 }
                 //preg_match_all("!class=\"(.*?)\"!",$data2,$match);
                 $result = array("code" => 0, "data" => $privilege);
             } else {
                 $result = array("code" => -1, "subcode"=>102, "msg" => '获取已开通权益失败！');
             }
-        } elseif (strpos($data, '/html/relogin.html?')) {
+        } elseif (strpos($html, '/html/relogin.html?') !== false) {
             $this->cookiezt = true;
             $result = array("code" => -1, "subcode"=>101, "msg" => '获取已开通权益失败！COOKIE已失效');
         } else {
@@ -163,19 +171,19 @@ class QQTool
     public function getqqlevel($uin)
     {
         $skey = getSubstr($this->cookie, 'skey=@', ';');
-        $body = json_encode(['sClientIp'=>'127.0.0.1', 'sSessionKey'=>$skey, 'iKeyType'=>1, 'iAppId'=>0, 'iUin'=>$uin]);
+        $body = json_encode(['sClientIp'=>'127.0.0.1', 'sSessionKey'=>$skey, 'iKeyType'=>1, 'iAppId'=>0, 'iUin'=>is_numeric($uin) ? intval($uin) : $uin]);
         $url = 'https://club.vip.qq.com/api/vip/getQQLevelInfo?g_tk='.$this->gtk.'&requestBody='.urlencode($body);
         $ua = 'Mozilla/5.0 (Linux; Android 12; M2011K2C Build/SKQ1.211006.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/98.0.4758.102 MQQBrowser/6.2 TBS/046317 Mobile Safari/537.36 V1_AND_SQ_8.9.23_3584_YYB_D QQ/8.9.23.9865 NetType/4G WebP/0.3.0 AppId/537143495';
-        $referer = 'https://club.vip.qq.com/card/friend?_wv=16778247&_wwv=68&_wvx=10&_proxy=1&_proxyByURL=1&qq='.$uin;
-        $data = get_curl($url, 0, $referer, $this->cookie, 0, $ua);
+        $referer = 'https://club.vip.qq.com/card/friend?_wv=16778247&_wwv=68&_wvx=10&_proxy=1&_proxyByURL=1&qq='.urlencode((string)$uin);
+        $data = (string)get_curl($url, 0, $referer, $this->cookie, 0, $ua);
         $arr = json_decode($data, true);
         if (isset($arr['ret']) && $arr['ret'] == 0) {
-            $result = array("code" => 0, "data" => $arr['data']['mRes']);
-        } elseif (strpos($data, 'https://ui.ptlogin2.qq.com/')) {
+            $result = array("code" => 0, "data" => $arr['data']['mRes'] ?? null);
+        } elseif (strpos($data, 'https://ui.ptlogin2.qq.com/') !== false) {
             $this->cookiezt = true;
             $result = array("code" => -1, "subcode"=>101, "msg" => '获取QQ等级信息失败！COOKIE已失效');
         } elseif ($data) {
-            $result = array("code" => -1, "subcode"=>102, "msg" => '获取QQ等级信息失败！' . $data);
+            $result = array("code" => -1, "subcode"=>102, "msg" => '获取QQ等级信息失败！' . mb_substr($data, 0, 100));
         } else {
             $result = array("code" => -1, "subcode"=>102, "msg" => '获取QQ等级信息失败！请稍候再试');
         }
@@ -185,18 +193,19 @@ class QQTool
     //获取QQ昵称
     public function getqqnick($uin)
     {
-        $url = 'https://h5.qzone.qq.com/proxy/domain/r.qzone.qq.com/fcg-bin/cgi_get_portrait.fcg?get_nick=1&uins=' . $uin . '&g_tk=' . $this->gtk;
-        $data = get_curl($url, 0, 'https://user.qzone.qq.com/' . $uin, $this->cookie);
-		$data = mb_convert_encoding($data, "UTF-8", "GBK");
+        $uin = (string)$uin;
+        $url = 'https://h5.qzone.qq.com/proxy/domain/r.qzone.qq.com/fcg-bin/cgi_get_portrait.fcg?get_nick=1&uins=' . urlencode($uin) . '&g_tk=' . $this->gtk;
+        $data = get_curl($url, 0, 'https://user.qzone.qq.com/' . urlencode($uin), $this->cookie);
+		$data = mb_convert_encoding((string)$data, "UTF-8", "GBK");
         $arr = jsonp_decode($data, true);
         if (isset($arr[$uin])) {
-            $result = array("code" => 0, "nick" => $arr[$uin][6]);
+            $result = array("code" => 0, "nick" => $arr[$uin][6] ?? '');
         } elseif (isset($arr['error'])) {
-            if($arr['error']['type'] == 'need login'){
+            if(($arr['error']['type'] ?? '') == 'need login'){
                 $this->cookiezt = true;
                 $result = array("code" => -1, "subcode"=>101, "msg" => '获取QQ昵称失败！COOKIE已失效');
             }else{
-                $result = array("code" => -1, "subcode"=>102, "msg" => '获取QQ昵称失败！'.$arr['error']['msg']);
+                $result = array("code" => -1, "subcode"=>102, "msg" => '获取QQ昵称失败！'.($arr['error']['msg'] ?? ''));
             }
         } else {
             $result = array("code" => -1, "subcode"=>102, "msg" => '获取QQ昵称失败！请稍候再试');
@@ -210,13 +219,13 @@ class QQTool
         $uin = getSubstr($this->cookie, 'uin=', ';');
         $uin = getUin($uin);
         $url = 'https://console.cloud.tencent.com/cgi/capi?cmd=DescribeIcpDomainInfo&action=delegate&serviceType=ba&secure=1&version=3&dictId=2163&sts=1&t='.time().'123&uin='.$uin.'&ownerUin='.$uin.'&csrfCode=' . $this->gtk;
-        $post = '{"serviceType":"ba","regionId":1,"data":{"Version":"2020-07-20","RequestClient":"PC","Type":"DOMAIN","Value":"'.$domain.'"},"cmd":"DescribeIcpDomainInfo"}';
+        $post = json_encode(['serviceType'=>'ba', 'regionId'=>1, 'data'=>['Version'=>'2020-07-20', 'RequestClient'=>'PC', 'Type'=>'DOMAIN', 'Value'=>(string)$domain], 'cmd'=>'DescribeIcpDomainInfo']);
         $data = get_curl($url, $post, 'https://console.cloud.tencent.com/beian/search', $this->cookie, 0, 0, 0, ['Content-Type: application/json; charset=UTF-8']);
-        $arr = json_decode($data, true);
+        $arr = json_decode((string)$data, true);
         if (isset($arr['code']) && $arr['code'] == 0) {
-            if($arr['data']['code'] == 0){
-                $resp = $arr['data']['data']['Response'];
-                if(!$resp['Empty'] && !empty($resp['Results'])){
+            if(isset($arr['data']['code']) && $arr['data']['code'] == 0){
+                $resp = $arr['data']['data']['Response'] ?? [];
+                if(empty($resp['Empty']) && !empty($resp['Results'])){
                     $result = array("code" => 0, "data" => $resp['Results'][0]);
                 }else{
                     $result = array("code" => 0, "data" => null);
@@ -251,24 +260,24 @@ class QQTool
         ];
         $post = json_encode($param);
         $data = get_curl($url, $post, 'https://y.qq.com/', $this->cookie, 0, 0, 0, ['Content-Type: application/json']);
-        $arr = json_decode($data, true);
+        $arr = json_decode((string)$data, true);
         if(isset($arr['req_0']['code']) && $arr['req_0']['code'] == 0){
-            $arr = $arr['req_1'];
-            if(isset($arr['code']) && $arr['code'] == 0){
+            $arr = $arr['req_1'] ?? null;
+            if(isset($arr['code']) && $arr['code'] == 0 && !empty($arr['data']['track_info']['mid'])){
                 $arr = $arr['data']['track_info'];
                 $singers = [];
-                foreach ($arr['singer'] as $singer) {
-                    $singers[] = $singer['title'];
+                foreach (($arr['singer'] ?? []) ?: [] as $singer) {
+                    $singers[] = $singer['title'] ?? '';
                 }
                 $info = [
-                    'id' => $arr['id'],
+                    'id' => $arr['id'] ?? null,
                     'mid' => $arr['mid'],
-                    'title' => $arr['title'],
-                    'subtitle' => $arr['subtitle'],
-                    'album' => $arr['album']['title'],
+                    'title' => $arr['title'] ?? null,
+                    'subtitle' => $arr['subtitle'] ?? null,
+                    'album' => $arr['album']['title'] ?? null,
                     'author' => implode(',', $singers),
                 ];
-                $urls = $this->get_music_url($arr['mid'], $arr['type'], $arr['file']);
+                $urls = $this->get_music_url($arr['mid'], $arr['type'] ?? 0, $arr['file'] ?? []);
                 if($urls){
                     $info['urls'] = $urls;
                     $result = array("code" => 0, "data" => $info);
@@ -300,20 +309,20 @@ class QQTool
         ];
         foreach($type_list as $row){
             $param['req_0']['param']['songmid'][] = $mid;
-            $param['req_0']['param']['filename'][] = $row[2].$file['media_mid'].$row[3];
+            $param['req_0']['param']['filename'][] = $row[2].($file['media_mid'] ?? $mid).$row[3];
             $param['req_0']['param']['songtype'][] = $type;
         }
         $post = json_encode($param);
         $data = get_curl($url, $post, 'https://y.qq.com/', $this->cookie, 0, 0, 0, ['Content-Type: application/json']);
-        $arr = json_decode($data, true);
-        $arr = $arr['req_0'];
+        $arr = json_decode((string)$data, true);
+        $arr = $arr['req_0'] ?? null;
         if(isset($arr['code']) && $arr['code']==0){
-            $sip = $arr['data']['sip'][0];
+            $sip = $arr['data']['sip'][0] ?? '';
             if(!$sip) $sip = 'http://ws.stream.qqmusic.qq.com/';
             $url_list = [];
             foreach($type_list as $index => $row){
                 if(!empty($arr['data']['midurlinfo'][$index]['purl'])){
-                    $url_list[] = ['type'=>$row[0], 'url'=>$sip.$arr['data']['midurlinfo'][$index]['purl'], 'size'=>$file['size_'.$row[0]]];
+                    $url_list[] = ['type'=>$row[0], 'url'=>$sip.$arr['data']['midurlinfo'][$index]['purl'], 'size'=>$file['size_'.$row[0]] ?? null];
                 }
             }
             if(empty($url_list)) return false;

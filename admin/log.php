@@ -8,16 +8,20 @@ if($islogin==1){}else exit("<script language='javascript'>window.location.href='
     <div class="col-sm-12 col-md-11 col-lg-10 center-block" style="float: none;">
 <?php
 
-if($_GET['my']=='search') {
-	$sql=" `uin`='{$_GET['kw']}'";
-	$numrows=$DB->getColumn("SELECT count(*) from qqapi_log WHERE{$sql}");
-	$link='&my=search&kw='.$_GET['kw'];
+$link='';
+$bind=[];
+$kw=isset($_GET['kw']) && is_string($_GET['kw']) ? trim($_GET['kw']) : '';
+if(isset($_GET['my']) && $_GET['my']=='search' && $kw!=='') {
+	$sql=" `uin`=:kw";
+	$bind=[':kw'=>$kw];
+	$numrows=$DB->getColumn("SELECT count(*) from qqapi_log WHERE{$sql}", $bind);
+	$link='&my=search&kw='.urlencode($kw);
 }else{
 	$numrows=$DB->getColumn("SELECT count(*) from qqapi_log WHERE 1");
 	$sql=" 1";
 }
 
-echo '<form action="list.php" method="GET" class="form-inline"><input type="hidden" name="my" value="search">
+echo '<form action="log.php" method="GET" class="form-inline"><input type="hidden" name="my" value="search">
 <div class="form-group">
   <label>搜索</label>
   <input type="text" class="form-control" name="kw" placeholder="QQ号码">
@@ -31,14 +35,14 @@ echo '<form action="list.php" method="GET" class="form-inline"><input type="hidd
           <tbody>
 <?php
 $pagesize=30;
-$pages=ceil($numrows/$pagesize);
-$page=isset($_GET['page'])?intval($_GET['page']):1;
+$pages=(int)ceil(intval($numrows)/$pagesize);
+$page=isset($_GET['page'])?max(1, intval($_GET['page'])):1;
 $offset=$pagesize*($page - 1);
 
-$rs=$DB->query("SELECT * FROM qqapi_log WHERE{$sql} order by id desc limit $offset,$pagesize");
-while($res = $rs->fetch())
+$rs=$DB->query("SELECT * FROM qqapi_log WHERE{$sql} order by id desc limit $offset,$pagesize", $bind ?: null);
+while($rs && $res = $rs->fetch())
 {
-echo '<tr><td><b>'.$res['id'].'</b></td><td>'.$res['action'].'</td><td>'.$res['uin'].'</td><td>'.getLoginTypeName($res['type']).'</td><td>'.$res['time'].'</td><td>'.($res['status']==1?'<font color="green">成功</font>':'<a href="javascript:showreason(\''.addslashes($res['reason']).'\')"><font color="red">失败</font></a>').'</td></tr>';
+echo '<tr><td><b>'.$res['id'].'</b></td><td>'.htmlspecialchars($res['action'], ENT_QUOTES).'</td><td>'.htmlspecialchars($res['uin'], ENT_QUOTES).'</td><td>'.getLoginTypeName($res['type']).'</td><td>'.$res['time'].'</td><td>'.($res['status']==1?'<font color="green">成功</font>':'<a href="javascript:;" onclick="showreason('.htmlspecialchars(json_encode((string)$res['reason']), ENT_QUOTES).')"><font color="red">失败</font></a>').'</td></tr>';
 }
 ?>
           </tbody>
@@ -82,6 +86,6 @@ echo'</ul>';
 <script src="<?php echo $cdnpublic?>layer/3.1.1/layer.min.js"></script>
 <script>
 function showreason(content){
-	layer.alert(content, {title:'查看失败原因', shadeClose: true})
+	layer.alert($('<div/>').text(content).html(), {title:'查看失败原因', shadeClose: true})
 }
 </script>

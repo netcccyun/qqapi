@@ -141,11 +141,13 @@ class PdoHelper
 	 */
 	public function insert($table, $data){
 		$values = array();
+		$keys = array();
+		$marks = array();
 		foreach ($data as $k=>$v){
 			$keys[] = "`{$k}`";
-			if ($v == 'NOW()' || $v == 'CURDATE()' || $v == 'CURTIME()') {
+			if ($v === 'NOW()' || $v === 'CURDATE()' || $v === 'CURTIME()') {
 				$marks[] = $v;
-			}elseif ($v == '') {
+			}elseif ($v === null || $v === '' || $v === false) {
 				$marks[] = 'NULL';
 			}else{
 				$values[":".$k] = $v;
@@ -169,12 +171,13 @@ class PdoHelper
 	 * @return int
 	 */
 	public function update($table, $data, $where){
+		$values = array();
 		if(is_array($data) && !empty($data)){
-			$values = array();
+			$setstr = array();
 			foreach ($data as $k=>$v){
-				if($v == 'NOW()' || $v == 'CURDATE()' || $v == 'CURTIME()'){
+				if($v === 'NOW()' || $v === 'CURDATE()' || $v === 'CURTIME()'){
 					$setstr[] = "`{$k}` = ".$v;
-				}elseif($v == ''){
+				}elseif($v === null || $v === '' || $v === false){
 					$setstr[] = "`{$k}` = NULL";
 				}else{
 					$values[":M_UPDATE_".$k] = $v;

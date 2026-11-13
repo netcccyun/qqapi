@@ -28,10 +28,13 @@ class Sendcloud {
 		$json=curl_exec($ch);
 		curl_close($ch);
 		$arr=json_decode($json,true);
-		if($arr['statusCode']==200){
+		if(isset($arr['statusCode']) && $arr['statusCode']==200){
 			return true;
+		}elseif(isset($arr['message'])){
+			//PHP8下implode()传入非数组会抛出TypeError
+			return is_array($arr['message']) ? implode("\n",$arr['message']) : strval($arr['message']);
 		}else{
-			return implode("\n",$arr['message']);
+			return '发送失败，接口请求失败';
 		}
 	}
 }

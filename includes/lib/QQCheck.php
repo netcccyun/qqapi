@@ -33,7 +33,9 @@ class QQCheck
         $gtk = getGTK($pskey);
         $url = 'https://user.qzone.qq.com/proxy/domain/r.qzone.qq.com/cgi-bin/user/qzone_cgi_msg_getcnt2?uin=' . $uin . '&bm=0800950000008001&v=1&g_tk=' . $gtk . '&g=0.291287' . time();
         $data = get_curl($url, 0, 'http://cnc.qzs.qq.com/qzone/v6/setting/profile/profile.html', $cookie);
-        preg_match('/\_Callback\((.*?)\);/is', $data, $json);
+        if (!is_string($data) || !preg_match('/\_Callback\((.*?)\);/is', $data, $json)) {
+            return true;
+        }
         $arr = json_decode($json[1], true);
         if (isset($arr['error']) && $arr['error'] == 4004) {
             return false;
@@ -49,7 +51,7 @@ class QQCheck
         $gtk = getGTK($pskey);
         $url = 'https://club.vip.qq.com/api/trpc/qid_mall_server/GetMainPage?g_tk=' . $gtk;
         $data = get_curl($url, '{}', 'https://club.vip.qq.com/qid/mine', $cookie);
-        if (strpos($data, 'https://ui.ptlogin2.qq.com/')) {
+        if (strpos((string)$data, 'https://ui.ptlogin2.qq.com/') !== false) {
             return false;
         } else {
             return true;
@@ -64,7 +66,7 @@ class QQCheck
         $gtk = getGTK($skey);
         $url = 'https://console.cloud.tencent.com/cgi/com?action=getServiceAccount&t='.time().'000&uin='.getUin($uin).'&ownerUin=0&csrfCode='.$gtk.'&regionId=33';
         $data = get_curl($url, 0, 'https://console.cloud.tencent.com/', $cookie);
-        $arr = json_decode($data, true);
+        $arr = json_decode((string)$data, true);
         if (isset($arr['code']) && $arr['code'] == 0) {
             return true;
         } else {
@@ -86,8 +88,8 @@ class QQCheck
         ];
         $post = json_encode($param);
         $data = get_curl($url, $post, 'https://y.qq.com/', $cookie, 0, 0, 0, ['Content-Type: application/json']);
-        $arr = json_decode($data, true);
-        $arr = $arr['req_0'];
+        $arr = json_decode((string)$data, true);
+        $arr = $arr['req_0'] ?? null;
         if(isset($arr['code']) && $arr['code']==0){
             return true;
         } else {

@@ -8,12 +8,14 @@ if($islogin==1){}else exit("<script language='javascript'>window.location.href='
     <div class="col-sm-12 col-md-11 col-lg-10 center-block" style="float: none;">
 <?php
 $sql = " 1";
+$link = '';
 $aid = isset($_GET['aid'])?intval($_GET['aid']):null;
 if($aid){
   $account = $DB->find('account', '*', ['id'=>$aid]);
   $sql = " aid='$aid'";
+  $link = '&aid='.$aid;
   $numrows=$DB->getColumn("SELECT count(*) from qqapi_cookie WHERE{$sql}");
-  echo 'QQ:'.$account['uin'].' 共有'.$numrows.'个COOKIE';
+  echo 'QQ:'.htmlspecialchars((string)($account['uin'] ?? ''), ENT_QUOTES).' 共有'.$numrows.'个COOKIE';
 }else{
   $numrows=$DB->getColumn("SELECT count(*) from qqapi_cookie WHERE{$sql}");
   echo '系统共有'.$numrows.'个COOKIE';
@@ -25,14 +27,14 @@ if($aid){
           <tbody>
 <?php
 $pagesize=30;
-$pages=ceil($numrows/$pagesize);
-$page=isset($_GET['page'])?intval($_GET['page']):1;
+$pages=(int)ceil(intval($numrows)/$pagesize);
+$page=isset($_GET['page'])?max(1, intval($_GET['page'])):1;
 $offset=$pagesize*($page - 1);
 
 $rs=$DB->query("SELECT * FROM qqapi_cookie WHERE{$sql} order by id desc limit $offset,$pagesize");
-while($res = $rs->fetch())
+while($rs && $res = $rs->fetch())
 {
-echo '<tr><td><b>'.$res['id'].'</b></td><td><a href="javascript:showcontent(\''.$res['content'].'\')">'.getLoginTypeName($res['type']).'</a></td><td>'.$res['addtime'].'</td><td>'.$res['usetime'].'</td><td>'.$res['checktime'].'</td><td>'.($res['status']==1?'<font color="green">正常</font>':'<font color="red">失效</font>').'</td><td><a href="javascript:updateCookie('.$res['id'].')" class="btn btn-xs btn-success">更新</a>&nbsp;<a href="javascript:delCookie('.$res['id'].')" class="btn btn-xs btn-danger">删除</a></td></tr>';
+echo '<tr><td><b>'.$res['id'].'</b></td><td><a href="javascript:;" onclick="showcontent('.htmlspecialchars(json_encode((string)$res['content']), ENT_QUOTES).')">'.getLoginTypeName($res['type']).'</a></td><td>'.$res['addtime'].'</td><td>'.$res['usetime'].'</td><td>'.$res['checktime'].'</td><td>'.($res['status']==1?'<font color="green">正常</font>':'<font color="red">失效</font>').'</td><td><a href="javascript:updateCookie('.$res['id'].')" class="btn btn-xs btn-success">更新</a>&nbsp;<a href="javascript:delCookie('.$res['id'].')" class="btn btn-xs btn-danger">删除</a></td></tr>';
 }
 ?>
           </tbody>
@@ -118,6 +120,6 @@ function delCookie(id){
 	}
 }
 function showcontent(content){
-	layer.alert(content, {title:'查看COOKIE', shadeClose: true})
+	layer.alert($('<div/>').text(content).html(), {title:'查看COOKIE', shadeClose: true})
 }
 </script>

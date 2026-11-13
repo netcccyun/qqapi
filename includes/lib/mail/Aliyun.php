@@ -67,7 +67,7 @@ class Aliyun
 		if ($httpCode == 200) {
 			return true;
 		} else {
-			return $arr['Message'];
+			return $arr['Message'] ?? ('发送失败，HTTP状态码'.$httpCode);
 		}
 	}
 }

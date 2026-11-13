@@ -53,13 +53,15 @@ return $ip;
 function get_ip_city($ip)
 {
     $url = 'http://whois.pconline.com.cn/ipJson.jsp?json=true&ip=';
-    $city = get_curl($url . $ip);
+    $city = get_curl($url . urlencode($ip));
+	if(!$city) return false;
 	$city = mb_convert_encoding($city, "UTF-8", "GB2312");
     $city = json_decode($city, true);
-    if ($city['city']) {
-        $location = $city['pro'].$city['city'];
+    if(!is_array($city)) return false;
+    if (!empty($city['city'])) {
+        $location = ($city['pro'] ?? '').$city['city'];
     } else {
-        $location = $city['pro'];
+        $location = $city['pro'] ?? '';
     }
 	if($location){
 		return $location;
@@ -72,14 +74,14 @@ function daddslashes($string) {
 		foreach($string as $key => $val) {
 			$string[$key] = daddslashes($val);
 		}
-	} else {
+	} elseif(is_string($string)) {
 		$string = addslashes($string);
 	}
 	return $string;
 }
 
 function strexists($string, $find) {
-	return !(strpos($string, $find) === FALSE);
+	return !(strpos((string)$string, (string)$find) === FALSE);
 }
 
 function dstrpos($string, $arr) {
@@ -93,14 +95,16 @@ function dstrpos($string, $arr) {
 }
 
 function checkmobile() {
-	$useragent = strtolower($_SERVER['HTTP_USER_AGENT']);
+	$useragent = strtolower($_SERVER['HTTP_USER_AGENT'] ?? '');
 	$ualist = array('android', 'midp', 'nokia', 'mobile', 'iphone', 'ipod', 'blackberry', 'windows phone');
-	if((dstrpos($useragent, $ualist) || strexists($_SERVER['HTTP_ACCEPT'], "VND.WAP") || strexists($_SERVER['HTTP_VIA'],"wap")))
+	if((dstrpos($useragent, $ualist) || strexists($_SERVER['HTTP_ACCEPT'] ?? '', "VND.WAP") || strexists($_SERVER['HTTP_VIA'] ?? '',"wap")))
 		return true;
 	else
 		return false;
 }
 function authcode($string, $operation = 'DECODE', $key = '', $expiry = 0) {
+	$string = (string)$string;
+	$key = (string)$key;
 	$ckey_length = 4;
 	$key = md5($key);
 	$keya = md5(substr($key, 0, 16));
@@ -131,7 +135,8 @@ function authcode($string, $operation = 'DECODE', $key = '', $expiry = 0) {
 		$result .= chr(ord($string[$i]) ^ ($box[($box[$a] + $box[$j]) % 256]));
 	}
 	if($operation == 'DECODE') {
-		if((substr($result, 0, 10) == 0 || substr($result, 0, 10) - time() > 0) && substr($result, 10, 16) == substr(md5(substr($result, 26).$keyb), 0, 16)) {
+		$expiry_time = intval(substr($result, 0, 10));
+		if(($expiry_time == 0 || $expiry_time - time() > 0) && hash_equals(substr(md5(substr($result, 26).$keyb), 0, 16), substr($result, 10, 16))) {
 			return substr($result, 26);
 		} else {
 			return '';
@@ -228,7 +233,9 @@ if(!function_exists("is_https")){
 
 function checkIfActive($string) {
 	$array=explode(',',$string);
-	$php_self=substr($_SERVER['REQUEST_URI'],strrpos($_SERVER['REQUEST_URI'],'/')+1,strrpos($_SERVER['REQUEST_URI'],'.')-strrpos($_SERVER['REQUEST_URI'],'/')-1);
+	$path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+	$php_self = pathinfo((string)$path, PATHINFO_FILENAME);
+	if(substr((string)$path, -1) === '/') $php_self = '';
 	if (in_array($php_self,$array)){
 		return 'active';
 	}else
@@ -236,11 +243,12 @@ function checkIfActive($string) {
 }
 
 function checkRefererHost(){
-	if(!$_SERVER['HTTP_REFERER'])return false;
-	$url_arr = parse_url($_SERVER['HTTP_REFERER']);
+	if(empty($_SERVER['HTTP_REFERER']) || empty($_SERVER['HTTP_HOST']))return false;
+	$referer_host = parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST);
+	if(!$referer_host) return false;
 	$http_host = $_SERVER['HTTP_HOST'];
 	if(strpos($http_host,':'))$http_host = substr($http_host, 0, strpos($http_host, ':'));
-	return $url_arr['host'] === $http_host;
+	return $referer_host === $http_host;
 }
 
 /**
@@ -251,11 +259,12 @@ function checkRefererHost(){
  */
 function getSubstr($str, $leftStr, $rightStr)
 {
+	$str = (string)$str;
 	$left = strpos($str, $leftStr);
+	if($left === false) return '';
 	$start = $left+strlen($leftStr);
 	$right = strpos($str, $rightStr, $start);
-	if($left < 0) return '';
-	if($right>0){
+	if($right !== false){
 		return substr($str, $start, $right-$start);
 	}else{
 		return substr($str, $start);
@@ -306,6 +315,7 @@ function send_mail($to, $sub, $msg) {
 }
 
 function getGTK($skey){
+	$skey = (string)$skey;
 	$len = strlen($skey);
 	$hash = 5381;
 	for ($i = 0; $i < $len; $i++) {
@@ -332,7 +342,7 @@ function getGTK2($skey){
 }
 
 function getUin($uin){
-	$uin = ltrim($uin, 'o');
+	$uin = ltrim((string)$uin, 'o');
 	$uin = ltrim($uin, '0');
 	return $uin;
 }
@@ -370,12 +380,12 @@ function qqtool_call_nocache($type, $func, $args, $retry = 2){
 	if($row){
 		$DB->update('cookie', ['usetime'=>'NOW()'], ['id'=>$row['id']]);
 		$qqtool = new \lib\QQTool($row['uin'], $row['content']);
-		$result = call_user_func_array([$qqtool, $func], $args);
+		$result = call_user_func_array([$qqtool, $func], array_values($args));
 		if($qqtool->cookiezt){
 			if(!\lib\QQCheck::checkCookie($type, $row['uin'], $row['content'])){
 				try{
 					\lib\Logic::updateCookie($row['id']);
-				}catch(Exception $e){
+				}catch(\Throwable $e){
 					$DB->update('cookie', ['status'=>'0'], ['id'=>$row['id']]);
 				}
 			}
@@ -391,17 +401,18 @@ function qqtool_call_nocache($type, $func, $args, $retry = 2){
 
 function qqtool_call($type, $func, $args, $retry = 2){
 	global $DB,$conf;
-	if($conf['cache_time'] > 0){
+	$cache_time = intval($conf['cache_time'] ?? 0);
+	if($cache_time > 0){
 		$cache_key = md5($func.','.implode(',', $args));
 		$cache = $DB->find('cache', '*', ['key'=>$cache_key]);
-		if($cache && time() - $cache['time'] < $conf['cache_time']){
+		if($cache && time() - $cache['time'] < $cache_time){
 			$result = json_decode($cache['data'], true);
 			$result['from'] = 'cache';
 			return $result;
 		}
 	}
 	$result = qqtool_call_nocache($type, $func, $args, $retry);
-	if(isset($result['code']) && $result['code'] == 0 && $conf['cache_time'] > 0){
+	if(isset($result['code']) && $result['code'] == 0 && $cache_time > 0){
 		$DB->exec("INSERT INTO `qqapi_cache` (`key`,`data`,`time`) VALUES (:rkey, :rdata, :rtime) on duplicate key update `data`=:rdata,`time`=:rtime", [':rkey'=>$cache_key, ':rdata'=>json_encode($result), ':rtime'=>time()]);
 		$result['from'] = 'online';
 	}
@@ -410,6 +421,7 @@ function qqtool_call($type, $func, $args, $retry = 2){
 
 function getLoginTypeName($type){
 	global $qqlogin_type, $qqlogin_type_3rd;
+	$type = (string)$type;
 	if(array_key_exists($type,$qqlogin_type_3rd)){
 		return $qqlogin_type_3rd[$type];
 	}elseif(array_key_exists($type,$qqlogin_type)){
@@ -420,18 +432,19 @@ function getLoginTypeName($type){
 }
 
 function get_qqnick($uin){
-    if($data=get_curl("https://h5.qzone.qq.com/proxy/domain/r.qzone.qq.com/fcg-bin/cgi_get_portrait.fcg?get_nick=1&uins=".$uin)){
+    if($data=get_curl("https://h5.qzone.qq.com/proxy/domain/r.qzone.qq.com/fcg-bin/cgi_get_portrait.fcg?get_nick=1&uins=".urlencode((string)$uin))){
 		$data=str_replace(array('portraitCallBack(',')'),array('',''),$data);
 		$data=mb_convert_encoding($data, "UTF-8", "GBK");
-		$row=json_decode($data,true);;
-		return $row[$uin][6];
+		$row=json_decode($data,true);
+		return $row[$uin][6] ?? '';
 	}
 }
 
 function db_update(){
 	global $DB;
 	$count = 0;
-	$sqls=file_get_contents(ROOT.'install/update.sql');
+	$sqls=@file_get_contents(ROOT.'install/update.sql');
+	if(!$sqls) return 0;
 	$sqls=explode(';', $sqls);
 	foreach ($sqls as $value) {
 		$value=trim($value);

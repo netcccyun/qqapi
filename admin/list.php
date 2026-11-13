@@ -16,11 +16,15 @@ if($islogin==1){}else exit("<script language='javascript'>window.location.href='
     <div class="col-sm-12 col-md-11 col-lg-10 center-block" style="float: none;">
 <?php
 
-if($_GET['my']=='search') {
-	$sql=" `uin`='{$_GET['kw']}'";
-	$numrows=$DB->getColumn("SELECT count(*) from qqapi_account WHERE{$sql}");
-	$con='包含 '.$_GET['kw'].' 的共有 <b>'.$numrows.'</b> 个记录';
-	$link='&my=search&kw='.$_GET['kw'];
+$link='';
+$bind=[];
+$kw=isset($_GET['kw']) && is_string($_GET['kw']) ? trim($_GET['kw']) : '';
+if(isset($_GET['my']) && $_GET['my']=='search' && $kw!=='') {
+	$sql=" `uin`=:kw";
+	$bind=[':kw'=>$kw];
+	$numrows=$DB->getColumn("SELECT count(*) from qqapi_account WHERE{$sql}", $bind);
+	$con='包含 '.htmlspecialchars($kw, ENT_QUOTES).' 的共有 <b>'.$numrows.'</b> 个记录';
+	$link='&my=search&kw='.urlencode($kw);
 }else{
 	$numrows=$DB->getColumn("SELECT count(*) from qqapi_account WHERE 1");
 	$sql=" 1";
@@ -69,15 +73,15 @@ echo $con;
           <tbody>
 <?php
 $pagesize=30;
-$pages=ceil($numrows/$pagesize);
-$page=isset($_GET['page'])?intval($_GET['page']):1;
+$pages=(int)ceil(intval($numrows)/$pagesize);
+$page=isset($_GET['page'])?max(1, intval($_GET['page'])):1;
 $offset=$pagesize*($page - 1);
 
-$rs=$DB->query("SELECT * FROM qqapi_account WHERE{$sql} order by id desc limit $offset,$pagesize");
-while($res = $rs->fetch())
+$rs=$DB->query("SELECT * FROM qqapi_account WHERE{$sql} order by id desc limit $offset,$pagesize", $bind ?: null);
+while($rs && $res = $rs->fetch())
 {
-  $avatar = 'http://q2.qlogo.cn/headimg_dl?dst_uin='.$res['uin'].'&spec=5';
-echo '<tr><td><b>'.$res['id'].'</b></td><td><img src="'.$avatar.'" alt="Avatar" width="40" class="img-circle"></td><td>'.$res['uin'].'</td><td>'.$res['nickname'].'</td><td>'.$res['addtime'].'</td><td>'.($res['status']==1?'<font color="green">正常</font>':'<font color="red">离线</font>').'</td><td>'.($res['status']==0?'<a href="javascript:updateAccount('.$res['id'].')" class="btn btn-xs btn-warning">更新</a>&nbsp;':'').'<a href="./cookie.php?aid='.$res['id'].'" class="btn btn-xs btn-info">COOKIE</a>&nbsp;<a href="./log.php?my=search&kw='.$res['uin'].'" class="btn btn-xs btn-default">日志</a>&nbsp;<a href="javascript:delAccount('.$res['id'].')" class="btn btn-xs btn-danger">删除</a></td></tr>';
+  $avatar = 'http://q2.qlogo.cn/headimg_dl?dst_uin='.urlencode($res['uin']).'&spec=5';
+echo '<tr><td><b>'.$res['id'].'</b></td><td><img src="'.$avatar.'" alt="Avatar" width="40" class="img-circle"></td><td>'.htmlspecialchars($res['uin'], ENT_QUOTES).'</td><td>'.htmlspecialchars((string)$res['nickname'], ENT_QUOTES).'</td><td>'.$res['addtime'].'</td><td>'.($res['status']==1?'<font color="green">正常</font>':'<font color="red">离线</font>').'</td><td>'.($res['status']==0?'<a href="javascript:updateAccount('.$res['id'].')" class="btn btn-xs btn-warning">更新</a>&nbsp;':'').'<a href="./cookie.php?aid='.$res['id'].'" class="btn btn-xs btn-info">COOKIE</a>&nbsp;<a href="./log.php?my=search&kw='.urlencode($res['uin']).'" class="btn btn-xs btn-default">日志</a>&nbsp;<a href="javascript:delAccount('.$res['id'].')" class="btn btn-xs btn-danger">删除</a></td></tr>';
 }
 ?>
           </tbody>

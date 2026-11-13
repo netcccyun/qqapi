@@ -30,9 +30,9 @@ class Logic
                 $DB->update('account', ['status'=>'0'], ['id'=>$row['aid']]);
                 self::noticeFail($row['aid']);
             }else{
-                $DB->insert('log', ['uin'=>$account['uin'], 'type'=>$row['type'], 'action'=>'更新COOKIE', 'time'=>'NOW()', 'status'=>0, 'reason'=>$login->errmsg]);
+                $DB->insert('log', ['uin'=>$account['uin'], 'type'=>$row['type'], 'action'=>'更新COOKIE', 'time'=>'NOW()', 'status'=>0, 'reason'=>mb_substr((string)$login->errmsg, 0, 100)]);
             }
-            throw new Exception($login->errmsg);
+            throw new Exception($login->errmsg ?: '登录失败，原因未知');
         }
     }
 
@@ -59,20 +59,21 @@ class Logic
                 $DB->update('account', ['status'=>'0'], ['id'=>$aid]);
                 self::noticeFail($aid);
             }else{
-                $DB->insert('log', ['uin'=>$account['uin'], 'type'=>$type, 'action'=>'添加COOKIE', 'time'=>'NOW()', 'status'=>0, 'reason'=>$login->errmsg]);
+                $DB->insert('log', ['uin'=>$account['uin'], 'type'=>$type, 'action'=>'添加COOKIE', 'time'=>'NOW()', 'status'=>0, 'reason'=>mb_substr((string)$login->errmsg, 0, 100)]);
             }
-            throw new Exception($login->errmsg);
+            throw new Exception($login->errmsg ?: '登录失败，原因未知');
         }
     }
 
     //QQ失效通知
     private static function noticeFail($id){
         global $DB,$conf;
-        if($conf['mail_open'] == 1 && defined('IS_CRON')){
+        if(($conf['mail_open'] ?? 0) == 1 && defined('IS_CRON')){
             $account = $DB->find('account', '*', ['id'=>$id]);
             if(!$account) return false;
 
-            $mail_name = $conf['mail_recv']?$conf['mail_recv']:$conf['mail_name'];
+            $mail_name = !empty($conf['mail_recv'])?$conf['mail_recv']:($conf['mail_name'] ?? '');
+            if(empty($mail_name)) return false;
             $mail_title = 'QQ:'.$account['uin'].' 失效提醒';
             $mail_content = '你在'.$conf['sitename'].'添加的QQ:'.$account['nickname'].'（'.$account['uin'].'）已失效，请及时更新！<br/><br/>'.date("Y-m-d H:i:s").'<br/>';
             send_mail($mail_name,$mail_title,$mail_content);
